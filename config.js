@@ -1,7 +1,8 @@
 // Public browser configuration. Never put a service-role or admin secret here.
 window.FINDS_CONFIG = {
-  supabaseUrl: 'https://YOUR_TEST_PROJECT_REF.supabase.co',
-  supabaseAnonKey: 'YOUR_TEST_SUPABASE_ANON_KEY',
+  // Public anonymous API key for the isolated synthetic-data test project only.
+  supabaseUrl: 'https://mksojjqyecfqoylbdwwe.supabase.co',
+  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc29qanF5ZWNmcW95bGJkd3dlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNjI5OTgsImV4cCI6MjExMTYzODk5OH0.9rMdOditXkhci7u_J11dfNIQfxtHaFTw2V8SgOgArIs',
   // Reference placeholders only; configure SMTP privately in Supabase, never here.
   senderReference: {name: 'Finds', address: 'hello@auth.YOUR_DOMAIN', host: 'smtp.resend.com', port: 465, username: 'resend', password: 'ENTER_PRIVATELY_IN_SUPABASE'}, 
   contactDetails: 'Test contact only',
