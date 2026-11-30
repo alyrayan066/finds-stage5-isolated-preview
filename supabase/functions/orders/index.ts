@@ -33,7 +33,19 @@ Deno.serve(async (req:Request)=>{
    const {data:allowed,error:limitError}=await db.rpc('order_limit',{b:'place',k:await hash(ip),max_attempts:20});
    if(limitError || !allowed)return reply({error:'Too many attempts. Please try again later.'},429);
    if(input.consent!==true)return reply({error:'Consent is required.'},400);
-   const {data,error}=await db.rpc('place_finds_order',{pid:String(input.productId||''),buyer:String(input.name||''),buyer_phone:String(input.phone||''),buyer_city:String(input.city||''),buyer_address:String(input.address||''),pin:input.mapLink?String(input.mapLink):null});
+   // Verify a signed-in user's JWT with Auth. A browser-provided user id is never trusted.
+   const authorization=req.headers.get('Authorization')||'';
+   const anonKey=Deno.env.get('SUPABASE_ANON_KEY')!;
+   let accountId:string|null=null;
+   if(authorization && authorization !== `Bearer ${anonKey}`) {
+    const caller=createClient(Deno.env.get('SUPABASE_URL')!,anonKey,{global:{headers:{Authorization:authorization}},auth:{persistSession:false}});
+    const {data:who,error:authError}=await caller.auth.getUser();
+    if(authError || !who.user)return reply({error:'Your session expired. Sign in again before ordering.'},401);
+    const {data:buyer,error:buyerError}=await caller.from('buyer_accounts').select('id').eq('id',who.user.id).maybeSingle();
+    if(buyerError || !buyer)return reply({error:'Sign out of your seller or admin account to order as a guest, or sign in as a buyer.'},403);
+    accountId=who.user.id;
+   }
+   const {data,error}=await db.rpc('place_finds_buyer_order',{pid:String(input.productId||''),buyer:String(input.name||''),buyer_phone:String(input.phone||''),buyer_city:String(input.city||''),buyer_address:String(input.address||''),pin:input.mapLink?String(input.mapLink):null,account_id:accountId});
    if(error)return reply({error:error.message.includes('no longer available')?'This piece is no longer available.':'Unable to place order. Check your details and try again.'},400);
    // The order transaction has committed. Alert errors and timeouts never change success.
    try{

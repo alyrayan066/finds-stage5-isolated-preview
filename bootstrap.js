@@ -1,7 +1,8 @@
 (() => {
   const config = window.FINDS_CONFIG;
   // Auth may remove the URL fragment before the router runs; preserve invite intent.
-  window.FINDS_INVITE_RETURN = /(?:^#|&)type=(?:invite|recovery)(?:&|$)/.test(location.hash);
+  window.FINDS_BUYER_RETURN = new URLSearchParams(location.search).get('finds_buyer') || '';
+  window.FINDS_INVITE_RETURN = !window.FINDS_BUYER_RETURN && /(?:^#|&)type=(?:invite|recovery)(?:&|$)/.test(location.hash);
   window.FINDS_DATA = {brand:'finds',logoImage:'images/finds-logo-blue.svg',tagline:'Your style. All in one place.',policyEmail:config.contactDetails,styles:[],productTypes:[],shops:[],products:[]};
   window.findsClient = window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   async function allRows(table,order) {

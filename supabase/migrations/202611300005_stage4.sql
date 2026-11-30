@@ -2,7 +2,7 @@
 begin;
 alter table public.shops add column commission_live_at timestamptz;
 alter table public.shops add column commission_free_days integer not null default 14 check (commission_free_days between 0 and 3650);
-alter table public.shops alter column commission_live_at set default now();
+-- Never infer a launch date: new and existing shops stay unconfigured.
 
 create table public.finds_commissions (
  id bigint generated always as identity primary key,
@@ -59,7 +59,9 @@ begin
  if (tg_op='INSERT' and new.status='sold') or (tg_op='UPDATE' and old.status is distinct from new.status and new.status='sold') then
   perform pg_advisory_xact_lock(hashtextextended('finds-commission:'||new.shop_id,0));
   select * into s from public.shops where id=new.shop_id;
-  if s.commission_live_at is null or s.commission_live_at > now() then raise exception 'Admin must set a valid shop live date before recording a sale'; end if;
+  -- Unconfigured (including sample) shops retain normal sales/order behavior.
+  -- Do not infer or backfill a launch date or charge for these sales.
+  if s.commission_live_at is null or s.commission_live_at > now() then return new; end if;
   r=case when now() < s.commission_live_at + (s.commission_free_days * interval '1 day') then 0 else 0.1 end;
   insert into public.finds_commissions(shop_id,product_id,product_name,price,rate,amount,sold_by) values(new.shop_id,new.id,new.name,new.price,r,round(new.price*r,2),auth.uid()) returning id into cid;
   insert into public.finds_commission_events(shop_id,commission_id,action,actor_id) values(new.shop_id,cid,'sale',auth.uid());

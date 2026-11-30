@@ -262,8 +262,14 @@
     const parts = location.hash.replace(/^#\/?/, '').split('/').map(part => {
       try { return decodeURIComponent(part); } catch { return part; }
     });
-    const route = window.FINDS_INVITE_RETURN || location.hash.startsWith('#access_token=') ? 'set-password' : (parts[0] || 'home');
+    const route = window.FINDS_BUYER_RETURN === 'reset' ? 'buyer-reset' : window.FINDS_BUYER_RETURN === 'confirm' ? 'buyer' : window.FINDS_INVITE_RETURN || location.hash.startsWith('#access_token=') ? 'set-password' : (parts[0] || 'home');
     const id = parts[1] || '';
+    if (route === 'buyer' || route === 'buyer-reset') {
+      document.body.classList.remove('home-view'); setActiveNav('buyer'); closeMenu();
+      await window.FINDS_BUYER.render(root,route);
+      if(window.FINDS_BUYER_RETURN === 'confirm') { window.FINDS_BUYER_RETURN=''; history.replaceState(null,'',location.pathname+'#/buyer'); }
+      return;
+    }
     if (route === 'dashboard' || route === 'set-password') {
       document.body.classList.remove('home-view');
       setActiveNav('dashboard'); closeMenu();
