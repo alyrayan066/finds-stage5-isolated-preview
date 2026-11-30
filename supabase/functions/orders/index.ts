@@ -1,6 +1,16 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.49.8';
 const cors = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
+// Requires the function's legacy JWT gateway verification to remain enabled.
+// The gateway verifies the signature; never trust these decoded claims without it.
+function isVerifiedGatewayAnon(authorization:string, apiKey:string):boolean {
+ if (!apiKey || authorization !== `Bearer ${apiKey}`) return false;
+ try {
+  const part=apiKey.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+  const claims=JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,'=')));
+  return claims.iss==='supabase' && claims.role==='anon' && !claims.sub;
+ } catch { return false; }
+}
 // Secrets are stored only in Supabase Edge Function secrets, never browser config.
 async function telegram(text:string):Promise<{sent:boolean,reason?:string}>{
  const token=Deno.env.get('FINDS_TELEGRAM_BOT_TOKEN')||'', chat=Deno.env.get('FINDS_TELEGRAM_CHAT_ID')||'';
@@ -37,7 +47,7 @@ Deno.serve(async (req:Request)=>{
    const authorization=req.headers.get('Authorization')||'';
    const anonKey=Deno.env.get('SUPABASE_ANON_KEY')!;
    let accountId:string|null=null;
-   if(authorization && authorization !== `Bearer ${anonKey}`) {
+   if(authorization && authorization !== `Bearer ${anonKey}` && !isVerifiedGatewayAnon(authorization,req.headers.get('apikey')||'')) {
     const caller=createClient(Deno.env.get('SUPABASE_URL')!,anonKey,{global:{headers:{Authorization:authorization}},auth:{persistSession:false}});
     const {data:who,error:authError}=await caller.auth.getUser();
     if(authError || !who.user)return reply({error:'Your session expired. Sign in again before ordering.'},401);

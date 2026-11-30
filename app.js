@@ -194,7 +194,7 @@
         <div class="detail-copy"><p class="eyebrow">${sold ? 'FOUND ITS HOME' : 'ONE OF A KIND'}</p><p class="product-id">${escapeHTML(product.id)}</p><h1>${escapeHTML(product.name)}</h1><p class="detail-price">${money(product.price)}</p>
           <div class="status-pill${sold ? ' status-sold' : ''}"><span></span>${sold ? 'SOLD' : 'AVAILABLE'}</div>
           <dl class="product-facts"><div><dt>SIZE</dt><dd>${escapeHTML(product.size)}</dd></div><div><dt>CONDITION</dt><dd>${escapeHTML(product.condition)}</dd></div>${product.style ? `<div><dt>STYLE</dt><dd><a href="${stylePath(product.style)}">${escapeHTML(product.style)}&nbsp;${arrowIcon()}</a></dd></div>` : ''}<div><dt>ITEM TYPE</dt><dd>${escapeHTML(product.itemType || 'Not specified')}</dd></div><div><dt>SHOP</dt><dd><a href="#/shop/${encodeURIComponent(shop.id)}">${escapeHTML(shop.name)}&nbsp;${arrowIcon()}</a></dd></div><div><dt>PRODUCT ID</dt><dd>${escapeHTML(product.id)}</dd></div></dl>
-          <div class="order-area">${order}</div>
+          <div class="order-area">${order}${sold?'':`<a class="stage-button" href="#/cart/add/${encodeURIComponent(product.id)}">Add to cart</a>`}</div>
         </div>
       </section>`;
   }
@@ -266,8 +266,8 @@
     const id = parts[1] || '';
     if (route === 'buyer' || route === 'buyer-reset') {
       document.body.classList.remove('home-view'); setActiveNav('buyer'); closeMenu();
-      await window.FINDS_BUYER.render(root,route);
       if(window.FINDS_BUYER_RETURN === 'confirm') { window.FINDS_BUYER_RETURN=''; history.replaceState(null,'',location.pathname+'#/buyer'); }
+      await window.FINDS_BUYER.render(root,route);
       return;
     }
     if (route === 'dashboard' || route === 'set-password') {
@@ -279,6 +279,13 @@
     try { await window.FINDS_LOAD(); } catch (error) {
       root.innerHTML = '<section class="stage-dashboard"><h1>DATABASE OFFLINE</h1><p>Please try again later.</p></section>';
       console.error('Finds database:', error); return;
+    }
+    if (route === 'cart' || route === 'checkout-confirmation') {
+      document.body.classList.remove('home-view'); setActiveNav('cart'); closeMenu();
+      if (route === 'checkout-confirmation') await window.FINDS_CART.confirmation(root);
+      else if (id === 'add') await window.FINDS_CART.add(root,parts[2] || '');
+      else await window.FINDS_CART.render(root);
+      window.scrollTo(0,0); return;
     }
     if (route === 'order' || route === 'track' || route === 'order-confirmation') {
       document.body.classList.remove('home-view'); setActiveNav(route); closeMenu();
