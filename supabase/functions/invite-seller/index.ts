@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(()=>({}));
   const service = createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false}});
   // Never derive a redirect from a caller-supplied URL.
-  const redirectTo = Deno.env.get('FINDS_INVITE_REDIRECT') || 'https://alyrayan066.github.io/finds-preview/';
+  const redirectTo = Deno.env.get('FINDS_INVITE_REDIRECT') || 'https://alyrayan066.github.io/finds-stage5-isolated-preview/';
   if (body.action === 'sender-status') {
     // Read-only, narrowly scoped management token lives only in function secrets.
     // Never expose the raw config: it can contain SMTP credentials and other secrets.
